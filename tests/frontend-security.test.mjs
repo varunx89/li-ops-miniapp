@@ -42,6 +42,8 @@ describe("frontend security & bundle budget", () => {
     assert.equal(matches.length, 1, "myn8n.hellum.dev must appear only once as API_BASE");
     assert.match(appJs, /const API_BASE = "https:\/\/myn8n\.hellum\.dev\/webhook\/li-app";/);
     assert.match(appJs, /X-Telegram-Init-Data/);
+    // Regression: Number(null) === 0 must never render "null MiB" or "0 MiB" when telemetry is absent.
+    assert.match(appJs, /memMb !== null && memMb !== undefined && memMb !== "" && Number\.isFinite\(Number\(memMb\)\)/);
   });
 
   it("uses dynamic Telegram ThemeParams CSS variables and >=44px tap targets", () => {

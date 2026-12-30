@@ -332,8 +332,8 @@ function renderStatus() {
     ),
     el("div", { class: "metric-card" },
       el("span", { class: "metric-label", text: "Oracle RAM Free" }),
-      el("span", { class: "metric-value", text: Number.isFinite(Number(memMb)) ? `${memMb} MiB` : "NA" }),
-      el("span", { class: "metric-sub", text: "Pre-flight min 200 MiB" })
+      el("span", { class: "metric-value", text: (memMb !== null && memMb !== undefined && memMb !== "" && Number.isFinite(Number(memMb))) ? `${Number(memMb)} MiB` : "NA" }),
+      el("span", { class: "metric-sub", text: s.active_alive === false && s.active_job_id ? "Worker inactive · min 200 MiB" : "Pre-flight min 200 MiB" })
     ),
     el("div", { class: "metric-card" },
       el("span", { class: "metric-label", text: "Timeout Breaker" }),
