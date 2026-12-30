@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Stateless Telegram Mini App frontend and HMAC auth proxy for LinkedIn Apply Ops (@li_ops_bot).",
+  "description": "Zero-secret static shell for the LinkedIn Apply Ops (@li_ops_bot) Telegram Mini App. Auth runs in n8n LI-05.",
   "engines": {
     "node": ">=22"
   },

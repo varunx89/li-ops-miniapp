@@ -1,6 +1,7 @@
 import { buildProgressRing, buildSparkline, buildSplitRing } from "/charts.js";
 
 const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+const API_BASE = "https://myn8n.hellum.dev/webhook/li-app";
 const START_PARAM_RE = /^q_[a-zA-Z0-9_-]{4,64}$/;
 
 const state = {
@@ -172,7 +173,8 @@ async function apiFetch(path, options = {}) {
   const initData = readRawInitData();
   if (initData) headers["X-Telegram-Init-Data"] = initData;
   if (options.body) headers["Content-Type"] = "application/json";
-  const resp = await fetch(path, { ...options, headers });
+  const url = path.startsWith("https://") ? path : `${API_BASE}${path}`;
+  const resp = await fetch(url, { ...options, headers });
   let data = {};
   try { data = await resp.json(); } catch { data = {}; }
   if (!resp.ok) {
@@ -244,10 +246,10 @@ async function loadAllData(manual = false) {
   authBanner.hidden = true;
   try {
     const [status, needsYou, inbox, analytics] = await Promise.all([
-      apiFetch("/api/status"),
-      apiFetch("/api/needs-you"),
-      apiFetch("/api/questions"),
-      apiFetch("/api/analytics"),
+      apiFetch("/status"),
+      apiFetch("/needs-you"),
+      apiFetch("/questions"),
+      apiFetch("/analytics"),
     ]);
     state.status = status;
     state.needsYou = needsYou;
@@ -271,7 +273,7 @@ async function loadAllData(manual = false) {
 
 async function sendControl(payload, successMsg) {
   try {
-    const res = await apiFetch("/api/control", {
+    const res = await apiFetch("/control", {
       method: "POST",
       body: JSON.stringify(payload),
     });
@@ -633,7 +635,7 @@ function renderInbox() {
               return;
             }
             try {
-              await apiFetch("/api/questions/answer", {
+              await apiFetch("/questions/answer", {
                 method: "POST",
                 body: JSON.stringify({ batch_id: bId, answers: payloadAns, save_to_verified: Boolean(state.draftSaveVerified[bId]) }),
               });
@@ -667,7 +669,7 @@ function renderInbox() {
             class: "btn btn-primary", type: "button", text: "Approve",
             onclick: async () => {
               try {
-                await apiFetch("/api/questions/answer", { method: "POST", body: JSON.stringify({ approve_reusable: true, key: item.key, job_id: item.job_id || "", decision: "approve" }) });
+                await apiFetch("/questions/answer", { method: "POST", body: JSON.stringify({ mode: "reusable_decision", key: item.key, job_id: item.job_id || "", decision: "approve" }) });
                 haptic("success");
                 showToast("Flagged for candidate_profile.json.");
                 await loadAllData(false);
@@ -678,7 +680,7 @@ function renderInbox() {
             class: "btn btn-secondary", type: "button", text: "Dismiss",
             onclick: async () => {
               try {
-                await apiFetch("/api/questions/answer", { method: "POST", body: JSON.stringify({ approve_reusable: true, key: item.key, job_id: item.job_id || "", decision: "dismiss" }) });
+                await apiFetch("/questions/answer", { method: "POST", body: JSON.stringify({ mode: "reusable_decision", key: item.key, job_id: item.job_id || "", decision: "dismiss" }) });
                 haptic("light");
                 showToast("Dismissed.");
                 await loadAllData(false);

@@ -1,67 +1,48 @@
-# Phase 2C — Deploy `LI Ops` Mini App to GCP Cloud Run (Always Free Tier)
+# Deploy `LI Ops` Mini App (Zero-Secret Static Shell)
 
-Run these commands from your workstation (with `gcloud` installed and authenticated). Never paste secret values into chat.
+Cloud Run hosts only the static frontend shell with **zero secrets and zero required environment variables**. Every API request goes directly from Telegram's WebView to `n8n` `LI-05` (`https://myn8n.hellum.dev/webhook/li-app/*`), where `LI-05A` enforces all 5 Telegram `initData` HMAC-SHA256 checks server-side.
 
-## 1. Set Project & Enable APIs
+## Live URLs
 
-```bash
-export PROJECT_ID="your-gcp-project-id"
-export REGION="us-central1"
+- Primary: `https://li-ops-miniapp-1044302629737.asia-south1.run.app`
+- Alternate: `https://li-ops-miniapp-xmi7uz7zna-el.a.run.app`
+- Optional custom alias: `https://li-ops-miniapp.cloud.run`
 
-gcloud config set project "$PROJECT_ID"
-gcloud services enable run.googleapis.com cloudbuild.googleapis.com secretmanager.googleapis.com
-```
-
-## 2. Create Secrets in Google Secret Manager
-
-Use the exact values stored in `@BotFather`, `n8n` `li_miniapp_header_auth`, and your Telegram user ID. Never print or commit them.
+## 1. Local Check (Zero Env Vars Required)
 
 ```bash
-# Enter values interactively via stdin (Ctrl-D after typing each value)
-printf '%s' "PASTE_LI_OPS_BOT_TOKEN_HERE" | gcloud secrets create li-ops-bot-token --data-file=-
-printf '%s' "<YOUR_TELEGRAM_USER_ID>" | gcloud secrets create li-ops-allowed-uids --data-file=-
-printf '%s' "https://<YOUR_N8N_HOST>" | gcloud secrets create li-ops-n8n-base-url --data-file=-
-printf '%s' "PASTE_X_LI_MINIAPP_KEY_HERE" | gcloud secrets create li-ops-n8n-key --data-file=-
+npm test
+npm start
 ```
 
-Grant the Cloud Run default compute service account read access to those 4 secrets:
+Open `http://127.0.0.1:8080/health` (`200 {"ok":true,"service":"li-ops-miniapp"}`). Both `/health` and `/healthz` return `200` (use `/health` on Cloud Run because Google reserves `/healthz` on some ingress routes).
 
-```bash
-PROJECT_NUM="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
-CR_SA="${PROJECT_NUM}-compute@developer.gserviceaccount.com"
+## 2. Cloud Run Redeploy (Starter Tier / Free Tier)
 
-for S in li-ops-bot-token li-ops-allowed-uids li-ops-n8n-base-url li-ops-n8n-key; do
-  gcloud secrets add-iam-policy-binding "$S" \
-    --member="serviceAccount:${CR_SA}" \
-    --role="roles/secretmanager.secretAccessor"
-done
-```
-
-## 3. Deploy to Cloud Run (Scales to Zero, Tier 1 Region)
-
-Copy `miniapp/` to your workstation and deploy from inside `miniapp/`:
+No Secret Manager bindings or runtime env vars are needed on Cloud Run:
 
 ```bash
 gcloud run deploy li-ops-miniapp \
   --source . \
-  --region "$REGION" \
-  --platform managed \
+  --region asia-south1 \
   --allow-unauthenticated \
   --min-instances 0 \
-  --max-instances 2 \
-  --memory 256Mi \
-  --cpu 1 \
-  --cpu-throttling \
-  --concurrency 20 \
-  --timeout 30 \
-  --set-secrets="BOT_TOKEN=li-ops-bot-token:latest,ALLOWED_TELEGRAM_USER_IDS=li-ops-allowed-uids:latest,N8N_LI05_BASE_URL=li-ops-n8n-base-url:latest,N8N_LI05_HEADER_KEY=li-ops-n8n-key:latest"
+  --max-instances 1 \
+  --quiet
 ```
 
-> Note: `--allow-unauthenticated` only lets Telegram load the static shell. Every `/api/*` call still enforces all 5 server-side checks (raw `initData` HMAC-SHA256, `auth_date <= 600s`, `user.id` allowlist `403`, `start_param` regex, and rate limit).
+`--allow-unauthenticated` only lets Telegram load the static HTML, CSS, and JS shell. No data exists on Cloud Run, and every `n8n` `LI-05` route rejects unsigned, expired, tampered, or unauthorized calls with `401` / `403`.
+
+## 3. Configure `n8n` `LI-05` HMAC Verification Privately
+
+Never paste `BOT_TOKEN` in chat or commit it to git. Compute the derived 32-byte `WebAppData` HMAC key locally in your terminal and store it only in `n8n`'s PM2 environment alongside `LI_ALLOWED_TG_UIDS`:
+
+- `LI_TG_HMAC_KEY_HEX` = `HMAC_SHA256("WebAppData", BOT_TOKEN)` (hex)
+- `LI_ALLOWED_TG_UIDS` = `<YOUR_TELEGRAM_USER_ID>`
+- `NODE_FUNCTION_ALLOW_BUILTIN` = `crypto`
+- `N8N_BLOCK_ENV_ACCESS_IN_NODE` = `false`
 
 ## 4. Attach `@li_ops_bot` Menu Button (Zero `getUpdates` Calls)
-
-Replace `<CLOUD_RUN_URL>` with the HTTPS URL printed by `gcloud run deploy`. Read the bot token locally without echoing it:
 
 ```bash
 read -rs -p "LI_OPS_BOT_TOKEN: " BOT_TOKEN; echo
@@ -72,19 +53,16 @@ curl -fsS -X POST "https://api.telegram.org/bot${BOT_TOKEN}/setChatMenuButton" \
       "type": "web_app",
       "text": "LI Ops",
       "web_app": {
-        "url": "https://<CLOUD_RUN_URL>"
+        "url": "https://li-ops-miniapp-1044302629737.asia-south1.run.app"
       }
     }
   }'
 unset BOT_TOKEN
 ```
 
-## 5. Verify Auth Gates Live
+## 5. Verify Live Endpoints
 
 ```bash
-APP_URL="https://<CLOUD_RUN_URL>"
-curl -i "${APP_URL}/healthz"       # Expect HTTP 200 {"ok":true}
-curl -i "${APP_URL}/api/status"    # Expect HTTP 401 MISSING_INIT_DATA
+curl -i "https://li-ops-miniapp-1044302629737.asia-south1.run.app/health"   # Expect HTTP 200
+curl -i "https://myn8n.hellum.dev/webhook/li-app/status"                     # Expect HTTP 401
 ```
-
-Then tap **LI Ops** next to the message box in `@li_ops_bot` inside Telegram (test both Light and Dark mode).

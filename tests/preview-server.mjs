@@ -124,6 +124,8 @@ const srv = http.createServer(async (req, res) => {
   let out = buf;
   if (rel === "index.html") {
     out = Buffer.from(buf.toString("utf8").replace('<script src="https://telegram.org/js/telegram-web-app.js" defer></script>', THEME_INJECT));
+  } else if (rel === "app.js") {
+    out = Buffer.from(buf.toString("utf8").replace("https://myn8n.hellum.dev/webhook/li-app", "/api"));
   }
   res.writeHead(200, { "Content-Type": MIME[path.extname(rel)] || "application/octet-stream" });
   res.end(out);

@@ -11,19 +11,22 @@ const PUBLIC_DIR = path.resolve(__dirname, "../public");
 describe("frontend security & bundle budget", () => {
   const files = fs.readdirSync(PUBLIC_DIR).filter((f) => /\.(html|css|js|mjs)$/i.test(f));
 
-  it("contains zero dangerous DOM sinks or embedded secrets", () => {
+  it("contains zero dangerous DOM sinks, embedded secrets, or personal UIDs", () => {
     const banned = [
       /\.innerHTML\s*=/,
       /\.outerHTML\s*=/,
       /document\.write\s*\(/,
       /\beval\s*\(/,
       /\bnew\s+Function\s*\(/,
-      /myn8n\.hellum\.dev/i,
       /X-LI-MiniApp-Key/i,
       /X-LI-Worker-Key/i,
       /BOT_TOKEN/,
+      /LI_TG_HMAC_KEY/,
       /N8N_LI05_/,
       /javascript:/i,
+      /\/api\/(status|control|needs-you|analytics|questions)/,
+      /approve_reusable/,
+      /ALLOWED_TELEGRAM_USER_IDS/,
     ];
     for (const f of files) {
       const content = fs.readFileSync(path.join(PUBLIC_DIR, f), "utf8");
@@ -31,6 +34,14 @@ describe("frontend security & bundle budget", () => {
         assert.ok(!re.test(content), `Banned pattern ${re} found in public/${f}`);
       }
     }
+  });
+
+  it("points app.js to the single non-secret LI-05 API_BASE constant", () => {
+    const appJs = fs.readFileSync(path.join(PUBLIC_DIR, "app.js"), "utf8");
+    const matches = appJs.match(/myn8n\.hellum\.dev/g) || [];
+    assert.equal(matches.length, 1, "myn8n.hellum.dev must appear only once as API_BASE");
+    assert.match(appJs, /const API_BASE = "https:\/\/myn8n\.hellum\.dev\/webhook\/li-app";/);
+    assert.match(appJs, /X-Telegram-Init-Data/);
   });
 
   it("uses dynamic Telegram ThemeParams CSS variables and >=44px tap targets", () => {

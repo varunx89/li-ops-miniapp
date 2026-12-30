@@ -15,7 +15,8 @@ import {
 } from "../lib/validators.mjs";
 import { signInitData, TEST_BOT_TOKEN as BOT_TOKEN } from "./helpers.mjs";
 
-const ALLOWED = parseAllowedUserIds("123456789, 123456");
+const TEST_UID = "100000001";
+const ALLOWED = parseAllowedUserIds(`${TEST_UID}, 123456`);
 
 describe("verifyTelegramInitData", () => {
   const nowSec = 1798625000;
@@ -26,11 +27,11 @@ describe("verifyTelegramInitData", () => {
       query_id: "AAEAA123",
       signature: "fakeEd25519SigValue",
       start_param: "q_JOB123_abc1",
-      user: JSON.stringify({ id: 123456789, first_name: "Varun" }),
+      user: JSON.stringify({ id: Number(TEST_UID), first_name: "TestUser" }),
     });
     const res = verifyTelegramInitData(raw, { botToken: BOT_TOKEN, allowedUserIds: ALLOWED, nowSec });
     assert.equal(res.ok, true);
-    assert.equal(res.userId, "123456789");
+    assert.equal(res.userId, TEST_UID);
     assert.equal(res.startParam, "q_JOB123_abc1");
   });
 
@@ -42,7 +43,7 @@ describe("verifyTelegramInitData", () => {
 
   it("rejects mismatched HMAC signature with 401", () => {
     const raw = signInitData(
-      { auth_date: nowSec, user: JSON.stringify({ id: 123456789 }) },
+      { auth_date: nowSec, user: JSON.stringify({ id: Number(TEST_UID) }) },
       "111111111:AAWrongBotToken_0123456789abcdef"
     );
     const res = verifyTelegramInitData(raw, { botToken: BOT_TOKEN, allowedUserIds: ALLOWED, nowSec });
@@ -53,14 +54,14 @@ describe("verifyTelegramInitData", () => {
 
   it("rejects tampered user payload with 401", () => {
     const raw = signInitData({ auth_date: nowSec, user: JSON.stringify({ id: 999999 }) });
-    const tampered = raw.replace("999999", "123456789");
+    const tampered = raw.replace("999999", TEST_UID);
     const res = verifyTelegramInitData(tampered, { botToken: BOT_TOKEN, allowedUserIds: ALLOWED, nowSec });
     assert.equal(res.ok, false);
     assert.equal(res.status, 401);
   });
 
   it("rejects duplicate keys to prevent parameter pollution", () => {
-    const raw = signInitData({ auth_date: nowSec, user: JSON.stringify({ id: 123456789 }) });
+    const raw = signInitData({ auth_date: nowSec, user: JSON.stringify({ id: Number(TEST_UID) }) });
     const dup = `${raw}&auth_date=${nowSec}`;
     const res = verifyTelegramInitData(dup, { botToken: BOT_TOKEN, allowedUserIds: ALLOWED, nowSec });
     assert.equal(res.ok, false);
@@ -69,7 +70,7 @@ describe("verifyTelegramInitData", () => {
   });
 
   it("rejects expired auth_date (> 600s) with 401", () => {
-    const raw = signInitData({ auth_date: nowSec - 601, user: JSON.stringify({ id: 123456789 }) });
+    const raw = signInitData({ auth_date: nowSec - 601, user: JSON.stringify({ id: Number(TEST_UID) }) });
     const res = verifyTelegramInitData(raw, { botToken: BOT_TOKEN, allowedUserIds: ALLOWED, nowSec });
     assert.equal(res.ok, false);
     assert.equal(res.status, 401);
@@ -77,7 +78,7 @@ describe("verifyTelegramInitData", () => {
   });
 
   it("rejects future auth_date (> +60s) with 401", () => {
-    const raw = signInitData({ auth_date: nowSec + 61, user: JSON.stringify({ id: 123456789 }) });
+    const raw = signInitData({ auth_date: nowSec + 61, user: JSON.stringify({ id: Number(TEST_UID) }) });
     const res = verifyTelegramInitData(raw, { botToken: BOT_TOKEN, allowedUserIds: ALLOWED, nowSec });
     assert.equal(res.ok, false);
     assert.equal(res.status, 401);
@@ -96,7 +97,7 @@ describe("verifyTelegramInitData", () => {
     const raw = signInitData({
       auth_date: nowSec,
       start_param: "../etc/passwd",
-      user: JSON.stringify({ id: 123456789 }),
+      user: JSON.stringify({ id: Number(TEST_UID) }),
     });
     const res = verifyTelegramInitData(raw, { botToken: BOT_TOKEN, allowedUserIds: ALLOWED, nowSec });
     assert.equal(res.ok, false);
