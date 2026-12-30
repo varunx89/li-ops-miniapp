@@ -1,0 +1,8 @@
+tests
+DEPLOY.md
+.env
+.env.*
+*.log
+*.md
+node_modules
+.git

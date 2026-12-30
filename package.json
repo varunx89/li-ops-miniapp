@@ -1,0 +1,14 @@
+{
+  "name": "li-ops-miniapp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Stateless Telegram Mini App frontend and HMAC auth proxy for LinkedIn Apply Ops (@li_ops_bot).",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/*.test.mjs"
+  }
+}
