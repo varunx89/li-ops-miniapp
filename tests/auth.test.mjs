@@ -128,6 +128,8 @@ describe("validators", () => {
     assert.equal(validateControlPayload({ action: "START", target_n: 21 }).ok, false);
     assert.equal(validateControlPayload({ action: "SHEET_RETRY_ONLY", job_id: "JOB-001" }).ok, true);
     assert.equal(validateControlPayload({ action: "SHEET_RETRY_ONLY", job_id: "" }).ok, false);
+    assert.equal(validateControlPayload({ action: "RELEASE_STALE_TASK", job_id: "JOB-001" }).ok, true);
+    assert.equal(validateControlPayload({ action: "RELEASE_STALE_TASK", job_id: "" }).ok, false);
     assert.equal(validateControlPayload({ action: "DROP_TABLE" }).ok, false);
   });
 

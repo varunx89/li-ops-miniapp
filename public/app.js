@@ -501,6 +501,13 @@ function renderControls() {
           if (!state.form.job_id) return showToast("Enter a Job ID first.");
           openModal("Replay One Job?", `Dispatch a fresh single-job apply run for ${state.form.job_id}?`, "Replay", () => sendControl({ action: "REPLAY_ONE_JOB", job_id: state.form.job_id }, "Replay started."));
         },
+      }),
+      el("button", {
+        class: "btn btn-danger", type: "button", text: "Release Stale",
+        onclick: () => {
+          if (!state.form.job_id) return showToast("Enter a Job ID first.");
+          openModal("Release Stale Task?", `Mark RUNNING job ${state.form.job_id} as UNCONFIRMED_SUBMIT (RELEASED_BY_USER)? Only use if confirmed dead.`, "Release", () => sendControl({ action: "RELEASE_STALE_TASK", job_id: state.form.job_id }, "Stale task released."), true);
+        },
       })
     )
   );
